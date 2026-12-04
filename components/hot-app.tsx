@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, DEFAULT_CATEGORY } from "@/lib/categories";
-import { formatAgo, formatClock, formatGrouped, formatHot } from "@/lib/format";
-import type { Board, TokenUsage } from "@/lib/types";
+import { DonationTicker } from "@/components/donation-ticker";
+import { formatAgo, formatGrouped, formatHot } from "@/lib/format";
+import type { Donation } from "@/lib/donations";
+import type { Board } from "@/lib/types";
 
 const FAVORITES_KEY = "china-hot-news-favorites";
 
@@ -203,9 +205,8 @@ function SkeletonCard() {
   );
 }
 
-export function HotApp() {
+export function HotApp({ donations }: { donations: Donation[] }) {
   const [boards, setBoards] = useState<Board[]>([]);
-  const [tokens, setTokens] = useState<TokenUsage | null>(null);
   const [ready, setReady] = useState<Record<string, boolean>>({});
   const [loadError, setLoadError] = useState("");
   const [category, setCategory] = useState(DEFAULT_CATEGORY);
@@ -213,7 +214,6 @@ export function HotApp() {
   const [refreshing, setRefreshing] = useState<string | null>(null);
   const [menu, setMenu] = useState<"nav" | "user" | null>(null);
   const [copied, setCopied] = useState(false);
-  const [clock, setClock] = useState("");
 
   useEffect(() => {
     const stored = window.localStorage.getItem(FAVORITES_KEY);
@@ -234,13 +234,6 @@ export function HotApp() {
   }, []);
 
   useEffect(() => {
-    const tick = () => setClock(formatClock());
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
     if (category === "saved") {
       setLoadError("");
       return;
@@ -252,13 +245,12 @@ export function HotApp() {
       try {
         const response = await fetch(`/api/boards?category=${category}`, { signal: controller.signal });
         if (!response.ok) throw new Error("加载失败");
-        const data = (await response.json()) as { boards: Board[]; tokens?: TokenUsage | null };
+        const data = (await response.json()) as { boards: Board[] };
         setBoards((current) => {
           const incoming = new Map(data.boards.map((board) => [board.id, board]));
           const kept = current.filter((board) => !incoming.has(board.id));
           return [...kept, ...data.boards];
         });
-        if (data.tokens) setTokens(data.tokens);
         setReady((current) => ({ ...current, [category]: true }));
         setLoadError("");
       } catch (error) {
@@ -336,6 +328,9 @@ export function HotApp() {
             <span className="text-[#8b97a6]">日报</span>
             <span className="text-[#8b97a6]">招采</span>
             <span className="text-[#8b97a6]">状态</span>
+            <Link href="/donation" className="text-[#fb923c] hover:text-white">
+              支持
+            </Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <button
@@ -397,6 +392,13 @@ export function HotApp() {
                   >
                     数据分析
                   </Link>
+                  <Link
+                    href="/donation"
+                    className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"
+                    onClick={() => setMenu(null)}
+                  >
+                    支持一下
+                  </Link>
                 </div>
               ) : null}
             </div>
@@ -421,28 +423,7 @@ export function HotApp() {
           })}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-[#9aa6b5]">
-            {category === "acidity"
-              ? "酸度指数使用大模型分析全网热点，聚合综合、AI、副业、科技、财经、教育、娱乐、汽车、体育、游戏、民生等实时趋势。"
-              : loading
-                ? "正在同步各平台热榜"
-                : `${activeLabel}热榜 · ${visible.length} 个来源，点击标题打开原文。`}
-          </p>
-          {category === "acidity" && tokens ? (
-            <>
-              <span className="rounded-full bg-[#24352c] px-3 py-1 text-sm text-[#d1d7e0]">
-                今日Token {formatGrouped(tokens.today)}
-              </span>
-              <span className="rounded-full bg-[#24352c] px-3 py-1 text-sm text-[#d1d7e0]">
-                昨日Token {formatGrouped(tokens.yesterday)}
-              </span>
-            </>
-          ) : null}
-          {clock ? (
-            <span className="rounded-full border border-white/10 px-3 py-1 text-sm text-[#d1d7e0]">{clock}</span>
-          ) : null}
-        </div>
+        <DonationTicker records={donations} />
 
         {loadError ? <p className="mt-8 text-center text-[#fca5a5]">{loadError}</p> : null}
 

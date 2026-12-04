@@ -90,6 +90,9 @@ export function AnalyticsPage() {
             <span className="text-[22px] font-semibold tracking-wide text-[#fb923c]">橘子</span>
           </Link>
           <span className="text-[15px] text-[#fb923c]">数据分析</span>
+          <Link href="/donation" className="ml-auto text-sm text-[#fb923c] hover:text-white">
+            支持
+          </Link>
         </div>
       </header>
 

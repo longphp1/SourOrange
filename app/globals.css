@@ -84,3 +84,30 @@ body {
     transform: translateX(100%);
   }
 }
+
+.donation-track {
+  animation: donation-marquee linear infinite;
+}
+
+.donation-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes donation-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donation-viewport {
+    overflow-x: auto;
+  }
+
+  .donation-track {
+    animation: none;
+  }
+}
